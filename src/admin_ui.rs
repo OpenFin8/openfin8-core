@@ -3,25 +3,25 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the OpenFin8:CA
 // SPDX-License-Identifier: Apache-2.0
 
-//! OpenFin8:CA Admin UI handlers - RFW (Remote Flutter Widget) definitions.
+//! OpenFin8:CA Admin UI handlers - SDUI (Server-Driven UI) definitions.
 
 use axum::{
     extract::{Path, State},
     http::HeaderMap,
     Json,
 };
-use sentin8::rfw::page::*;
-use sentin8::rfw::response::AdminUiResponse;
-use sentin8::rfw::widget::*;
+use sentin8::sdui::page::*;
+use sentin8::sdui::response::AdminUiResponse;
+use sentin8::sdui::widget::*;
 
 use crate::handlers::AppState;
 
-/// GET /v1/admin/ui/{page} - return RFW definition for the requested admin page.
+/// GET /v1/admin/ui/{page} - return SDUI definition for the requested admin page.
 #[utoipa::path(
     get,
     path = "/v1/admin/ui/{page}",
     responses(
-        (status = 200, description = "OK", body = sentin8::rfw::AdminUiResponse),
+        (status = 200, description = "OK", body = sentin8::sdui::AdminUiResponse),
         (status = 401, description = "Not authenticated"),
         (status = 403, description = "Missing the FDX consent/scope gate"),
     ),
@@ -51,8 +51,8 @@ pub async fn get_admin_ui(
         "settings" => settings_page(),
         // ── Policy Studio (design §3.7, story 28.14) - shared page
         // constructors; the guard guarantees `Some` (§3.7 dispatch).
-        p if sentin8::rfw::policy_page(state.config.profile.service_type, p).is_some() => {
-            sentin8::rfw::policy_page(state.config.profile.service_type, p)
+        p if sentin8::sdui::policy_page(state.config.profile.service_type, p).is_some() => {
+            sentin8::sdui::policy_page(state.config.profile.service_type, p)
                 .expect("policy_page checked in guard")
                 .build()
         }
@@ -69,11 +69,11 @@ pub async fn get_admin_ui(
 
 fn overview_page() -> AdminUiPage {
     AdminPage::new("FDX Overview")
-        .widget(RemoteWidget::Card(WidgetCard {
+        .widget(SduiWidget::Card(WidgetCard {
             title: Some("Provider Profile".into()),
             subtitle: None,
             children: vec![
-                RemoteWidget::Text(WidgetText { text: "Provider profile, recipient catalog, consent review, CSDF classification, certification.".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }),
+                SduiWidget::Text(WidgetText { text: "Provider profile, recipient catalog, consent review, CSDF classification, certification.".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }),
             ],
             actions: vec![],
         }))
@@ -82,10 +82,10 @@ fn overview_page() -> AdminUiPage {
 
 fn provider_page(fdx_version: &str) -> AdminUiPage {
     AdminPage::new("Provider Profile")
-        .widget(RemoteWidget::Card(WidgetCard {
+        .widget(SduiWidget::Card(WidgetCard {
             title: Some("Provider Configuration".into()),
             subtitle: None,
-            children: vec![RemoteWidget::Form(WidgetForm {
+            children: vec![SduiWidget::Form(WidgetForm {
                 fields: vec![
                     WidgetFormField {
                         key: "provider_name".into(),
@@ -159,7 +159,7 @@ fn provider_page(fdx_version: &str) -> AdminUiPage {
 
 fn recipients_page() -> AdminUiPage {
     AdminPage::new("Recipient Catalog")
-        .widget(RemoteWidget::DataTable(WidgetDataTable {
+        .widget(SduiWidget::DataTable(WidgetDataTable {
             columns: vec![
                 WidgetDataTableColumn {
                     key: "id".into(),
@@ -196,7 +196,7 @@ fn recipients_page() -> AdminUiPage {
 
 fn consents_page() -> AdminUiPage {
     AdminPage::new("Consents")
-        .widget(RemoteWidget::DataTable(WidgetDataTable {
+        .widget(SduiWidget::DataTable(WidgetDataTable {
             columns: vec![
                 WidgetDataTableColumn {
                     key: "id".into(),
@@ -240,13 +240,13 @@ fn consents_page() -> AdminUiPage {
 
 fn csdf_page() -> AdminUiPage {
     AdminPage::new("CSDF Classification")
-        .widget(RemoteWidget::Text(WidgetText { text: "CSDF data classification dashboard - field-level filtering based on consent, scope, and product.".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }))
+        .widget(SduiWidget::Text(WidgetText { text: "CSDF data classification dashboard - field-level filtering based on consent, scope, and product.".into(), text_type: WidgetTextType::Body, align: TextAlign::Left, max_lines: None }))
         .build()
 }
 
 fn settings_page() -> AdminUiPage {
     AdminPage::new("FDX Settings")
-        .widget(RemoteWidget::Form(WidgetForm {
+        .widget(SduiWidget::Form(WidgetForm {
             fields: vec![
                 WidgetFormField {
                     key: "enabled".into(),

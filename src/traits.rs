@@ -146,7 +146,7 @@ pub trait ProviderWire: Send + Sync + 'static {
     fn provider_router_marker(&self) {}
 }
 
-/// Hosted consent screen parameters - the RFW page flavor
+/// Hosted consent screen parameters - the SDUI page flavor
 /// (locale-aware from day one: the Canadian profile requires
 /// bilingual EN/FR wording).
 pub trait ConsentScreens: Send + Sync + 'static {

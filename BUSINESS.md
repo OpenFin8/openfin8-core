@@ -39,7 +39,7 @@ runs on it - and it delivers:
 | 4 | Provider catalog | The cross-env provider directory (auto-registered at env-init) recipients discover and connect to |
 | 5 | Money-movement initiation | Recipient-initiated transfers/payments, consent-checked here, executed by the bank's Payments service - one executor |
 | 6 | Notifications | Subscription registry, HMAC-signed webhook delivery with backoff, polling feed |
-| 7 | Admin surfaces | RFW admin pages (overview, provider, recipients, consents, CSDF, settings + the policy studio) rendered in the platform dashboard |
+| 7 | Admin surfaces | SDUI admin pages (overview, provider, recipients, consents, CSDF, settings + the policy studio) rendered in the platform dashboard |
 | 8 | Consumers | Bus consumers for env-init (provider self-registration, per-env policy-set seed) and the authorization-server grant event (ledger seed) |
 | 9 | Contract validation | The route contract + FAPI header validation (`x-fapi-interaction-id` echo) per standard profile |
 | 10 | Events | 16 outbound event types per adapter family (`openfin8:{xx}:{resource}:{operation}`) |
@@ -136,7 +136,7 @@ reconciliation and the delivery worker.
 
 | Dependency | What the kernel gets |
 |---|---|
-| Sentin8 platform SDK | The shell (boot, TLS, OpenAPI merge), Auth client, Bus, Shield policy engine, RFW admin framework |
+| Sentin8 platform SDK | The shell (boot, TLS, OpenAPI merge), Auth client, Bus, Shield policy engine, SDUI admin framework |
 | bank8:: SDK contracts | Ledger/Payments typed clients - the cross-vertical data plane (public APIs only) |
 | Sentin8:Auth | The OAuth ceremonies; the grant-seed event |
 | Sentin8:Bus | Event transport (producer outbox + SSE consumers) |

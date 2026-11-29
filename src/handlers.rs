@@ -2807,7 +2807,7 @@ pub async fn health() -> Json<ServiceHealth> {
 /// account-number column), so the display number derives from the account
 /// id's tail (a stable, honestly-masked display handle - never a stub
 /// PAN, and never the full id). Applied BEFORE the CSDF pass so the
-/// recipient plane reads the FDX field vocabulary (the consent_rfw
+/// recipient plane reads the FDX field vocabulary (the consent_sdui
 /// normalizer's precedent - both spellings accepted on input, FDX on out).
 fn fdx_account_document(body: &serde_json::Value) -> serde_json::Value {
     match body {

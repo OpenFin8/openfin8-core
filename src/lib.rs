@@ -32,7 +32,7 @@
 //! - [`csdf`] - data minimization over profile scope vocabularies.
 //! - [`event_consumer`] / [`event_notifications`] - the Bus
 //!   env-init/grant-seed consumers and the HMAC delivery worker.
-//! - [`consent_records`] / [`consent_rfw`] / [`money_movement`] /
+//! - [`consent_records`] / [`consent_sdui`] / [`money_movement`] /
 //!   [`payment_networks`] / [`pip`] / [`recurring`] /
 //!   [`statement_download`] / [`tax`] / [`operations`] - the FDX
 //!   wire families.
@@ -47,7 +47,7 @@ pub mod auth;
 pub mod common;
 pub mod config;
 pub mod consent_records;
-pub mod consent_rfw;
+pub mod consent_sdui;
 pub mod csdf;
 pub mod dtos;
 pub mod errors;

@@ -3,8 +3,8 @@
 // SPDX-FileCopyrightText: Copyright Contributors to the OpenFin8:CA
 // SPDX-License-Identifier: Apache-2.0
 
-//! Consent RFW endpoints - OpenFin8:CA serves the FDX consent screen as
-//! Remote Flutter Widget definitions to auth-ui's consent RFW host.
+//! Consent SDUI endpoints - OpenFin8:CA serves the FDX consent screen as
+//! Server-Driven UI definitions to auth-ui's consent SDUI host.
 //! These endpoints are proxied by Sentin8:Auth via `/v1/auth/consent/*`
 //! during the OAuth consent flow. See `sentin8-architecture-principles.md`
 //! §4.16 and `sentin8-openfin8-ca-technical-design.md` §4.3b.
@@ -21,7 +21,7 @@ use crate::dtos::*;
 use crate::handlers::AppState;
 use utoipa::ToSchema;
 
-/// Query params for `GET /v1/auth/consent/ui` - the RFW consent page request.
+/// Query params for `GET /v1/auth/consent/ui` - the SDUI consent page request.
 #[derive(Debug, Deserialize)]
 #[allow(dead_code)]
 pub struct ConsentUiQuery {
@@ -35,8 +35,8 @@ pub struct ConsentUiQuery {
     pub session_token: Option<String>,
 }
 
-/// `GET /v1/auth/consent/ui` - return RFW consent page definition.
-/// Returns a JSON RFW definition that auth-ui renders. The definition
+/// `GET /v1/auth/consent/ui` - return SDUI consent page definition.
+/// Returns a JSON SDUI definition that auth-ui renders. The definition
 /// includes:
 /// - Scope list with FDX-specific descriptions and Material Icons code points
 /// - Account selection DataTable (checkboxes, nickname, type, masked number, balance)
@@ -80,9 +80,9 @@ pub async fn auth_consent_ui(
         })
         .collect();
 
-    // Build RFW definition - a simple JSON structure that auth-ui's
-    // RFW runtime can inflate into Flutter widgets.
-    let rfw = serde_json::json!({
+    // Build SDUI definition - a simple JSON structure that auth-ui's
+    // SDUI runtime can inflate into Flutter widgets.
+    let sdui = serde_json::json!({
         "page": {
             "title": format!("Authorize {}", client_name),
             "subtitle": format!("{} is requesting access to your account.", client_name),
@@ -136,12 +136,12 @@ pub async fn auth_consent_ui(
         "footer": "By authorizing, you allow this application to access the listed resources on your behalf. You can revoke this at any time.",
     });
 
-    Ok(Json(rfw))
+    Ok(Json(sdui))
 }
 
 /// `GET /v1/auth/consent/accounts` - data endpoint for account selection.
 /// Returns the customer's accounts at this Data Provider. Called by the
-/// RFW page's data fetch (proxied by Sentin8:Auth with a short-lived JWT).
+/// SDUI page's data fetch (proxied by Sentin8:Auth with a short-lived JWT).
 /// Fetches accounts from Bank8:Ledger.
 #[utoipa::path(
     get,
@@ -194,7 +194,7 @@ pub async fn auth_consent_accounts(
         .await
         .map_err(|e| (StatusCode::BAD_GATEWAY, e.to_string()))?;
 
-    // Normalize to the format the RFW account_selection widget expects.
+    // Normalize to the format the SDUI account_selection widget expects.
     let accounts = if let Some(arr) = body.get("accounts").and_then(|v| v.as_array()) {
         arr.clone()
     } else if let Some(arr) = body.get("data").and_then(|v| v.as_array()) {
@@ -248,7 +248,7 @@ pub async fn auth_consent_accounts(
 }
 
 /// `POST /v1/auth/consent/approve` - process consent approval.
-/// Receives form data from the RFW page (selected account IDs, consent
+/// Receives form data from the SDUI page (selected account IDs, consent
 /// metadata). Persists consent resources and returns the redirect URL.
 #[derive(Debug, Deserialize, ToSchema)]
 #[allow(dead_code)]

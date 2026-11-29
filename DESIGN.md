@@ -11,7 +11,7 @@
 **What this crate is.** `openfin8-core` is the jurisdiction-agnostic
 open-finance kernel: the consent ledger, the recipient registry, the
 CSDF data-minimization engine, the notification delivery worker, the
-admin/RFW page framework, the audit discipline, and the wire-agnostic
+admin/SDUI page framework, the audit discipline, and the wire-agnostic
 service traits that country adapters implement. It is a **library
 crate, not a service binary** - no process runs on it; each
 `openfin8-*` binary embeds it and supplies its wire surface, its
@@ -42,7 +42,7 @@ lives here):**
 | `core::runtime` | Shield/verify/error plumbing | |
 | `core::contract` **trait** | route table + FAPI headers as adapter-supplied data | |
 | adapter crates | the `/fdx/v6/*` FDX wire handlers (money movement, PIP, recurring, payment networks, statement download, tax, operations) | jurisdiction surface |
-| `core::rfw` | hosted consent screens with adapter screen params | scope wording is jurisdiction-flavored |
+| `core::sdui` | hosted consent screens with adapter screen params | scope wording is jurisdiction-flavored |
 | SQL (15 domain tables) | core SQL with a parameterized schema name | §5 |
 
 **The two-ledger model is normative**: the
@@ -146,12 +146,12 @@ pub trait ProviderWire: Send + Sync + 'static {
     fn provider_router(&self, state: &CoreState) -> axum::Router<CoreState>;
 }
 
-/// Hosted consent screen parameters - the RFW page flavor.
+/// Hosted consent screen parameters - the SDUI page flavor.
 pub trait ConsentScreens: Send + Sync + 'static {
     /// Scope display wording for the authorize screen.
     fn scope_labels(&self, scope: &str) -> String;
     /// Extra account-picker fields this standard shows.
-    fn account_picker_extras(&self) -> Vec<rfw::FormField>;
+    fn account_picker_extras(&self) -> Vec<sdui::FormField>;
 }
 ```
 
@@ -242,7 +242,7 @@ pure-function tested per vocabulary.
   `profile.envelope()`-rendered (UK adds JWS-signed event
   notification bodies - the worker gains a signing step behind the
   trait when the UK adapter lands; US/CA keep plain HMAC).
-- **Admin RFW**: the four shared pages (overview/consents/recipients/
+- **Admin SDUI**: the four shared pages (overview/consents/recipients/
   settings) move to core; the settings page renders the profile's
   version selector from `profile.announced_version()` options rather
   than a hardcoded "6.5".

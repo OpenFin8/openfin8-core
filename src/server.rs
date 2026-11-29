@@ -315,7 +315,7 @@ pub fn routes(
         // : revocation by the delegated subject (the recipient plane calls
         // this with the delegated provider token after revoking its
         // registry row - openfin8-ca DESIGN.md §4; POST alias of the PUT
-        // revocation surface above for the RFW renderer + external
+        // revocation surface above for the SDUI renderer + external
         // recipient clients).
         .route(
             format!("{pfx}/consents/{{id}}/revoke").as_str(),
@@ -404,24 +404,24 @@ pub fn routes(
         )
         .route("/v1/admin/consents", get(handlers::list_all_consents))
         .route("/v1/admin/audit", get(handlers::list_admin_audit))
-        // ── Admin UI (RFW) ─────────────────────────────────────────────────
+        // ── Admin UI (SDUI) ─────────────────────────────────────────────────
         .route("/v1/admin/ui/{*page}", get(crate::admin_ui::get_admin_ui))
-        // ── Consent RFW endpoints (§4.16, proxied by Sentin8:Auth) ─────────
+        // ── Consent SDUI endpoints (§4.16, proxied by Sentin8:Auth) ─────────
         .route(
             "/v1/auth/consent/ui",
-            get(crate::consent_rfw::auth_consent_ui),
+            get(crate::consent_sdui::auth_consent_ui),
         )
         .route(
             "/v1/auth/consent/accounts",
-            get(crate::consent_rfw::auth_consent_accounts),
+            get(crate::consent_sdui::auth_consent_accounts),
         )
         .route(
             "/v1/auth/consent/approve",
-            post(crate::consent_rfw::auth_consent_approve),
+            post(crate::consent_sdui::auth_consent_approve),
         )
         .route(
             "/v1/auth/consent/deny",
-            post(crate::consent_rfw::auth_consent_deny),
+            post(crate::consent_sdui::auth_consent_deny),
         )
         // Flow proxy-back
         .route("/v1/internal/steps/execute", post(handlers::execute_step))
