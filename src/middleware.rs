@@ -27,6 +27,27 @@ use crate::handlers::AppState;
 use crate::headers::inject_interaction_id;
 use crate::validation::validate_fdx_request;
 
+/// The header a service caller uses to name the tenant it is acting for.
+///
+/// The platform tenancy contract: `x-sentin8-env-id` is replaced by the TLS
+/// context middleware from the Host mapping (the platform-plane host maps to
+/// the SYSTEM env), so a caller on a tenant's behalf must name the tenant
+/// explicitly on this header - the same one func, storage, cron and the CLI
+/// lane read.
+pub(crate) const TARGET_ENV_HEADER: &str = "x-sentin8-target-env-id";
+
+/// Pin the tenant onto an outbound ledger/payments request.
+///
+/// Every fdx→ledger and fdx→payments call rides the workload certificate's
+/// transport, so the receiving service resolves the SYSTEM env from the Host
+/// mapping unless the caller names the tenant. This is that carrier.
+pub(crate) fn with_tenant(
+    builder: reqwest::RequestBuilder,
+    env_id: uuid::Uuid,
+) -> reqwest::RequestBuilder {
+    builder.header(TARGET_ENV_HEADER, env_id.to_string())
+}
+
 /// Provider routes and the data cluster each one touches. The scope the
 /// caller must hold per cluster is derived from `csdf::scope_to_clusters`
 /// (design §6.1).

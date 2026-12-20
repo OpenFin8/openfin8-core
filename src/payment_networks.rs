@@ -59,17 +59,18 @@ pub async fn get_payment_network(
     headers: HeaderMap,
     Path((account_id, network_id)): Path<(Uuid, String)>,
 ) -> Result<Json<AccountsPassthrough>, Response> {
-    let _a =
-        middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
+    let a = middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
     let http = ledger_http(&state)?;
-    let resp = http
-        .get(format!(
+    let resp = middleware::with_tenant(
+        http.get(format!(
             "{}/v1/accounts/{}/payment-networks",
             state.config.ledger_url, account_id
-        ))
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
+        )),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
     let body: JsonValue = resp
         .json()
         .await

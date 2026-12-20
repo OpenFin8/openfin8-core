@@ -57,7 +57,7 @@ pub async fn get_payment(
 ) -> Result<Json<JsonValue>, Response> {
     let _a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
-    proxy_payments_get(&state, &format!("/v1/payments/{payment_id}")).await
+    proxy_payments_get(&state, _a.env_id(), &format!("/v1/payments/{payment_id}")).await
 }
 
 /// `GET /fdx/v6/transfers/{transferId}` - transfer status read (proxy to
@@ -80,7 +80,7 @@ pub async fn get_transfer(
 ) -> Result<Json<JsonValue>, Response> {
     let _a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Transfers)).await?;
-    proxy_payments_get(&state, &format!("/v1/transfers/{transfer_id}")).await
+    proxy_payments_get(&state, _a.env_id(), &format!("/v1/transfers/{transfer_id}")).await
 }
 
 /// `PATCH /fdx/v6/transfers/{transferId}` - update a transfer (amount/due
@@ -102,18 +102,20 @@ pub async fn update_transfer(
     Path(transfer_id): Path<Uuid>,
     Json(req): Json<JsonValue>,
 ) -> Result<Json<JsonValue>, Response> {
-    let _a =
+    let a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Transfers)).await?;
     let http = payments_http(&state)?;
-    let resp = http
-        .patch(format!(
+    let resp = middleware::with_tenant(
+        http.patch(format!(
             "{}/v1/transfers/{}",
             state.config.payments_url, transfer_id
         ))
-        .json(&req)
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
+        .json(&req),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
     let body: JsonValue = resp
         .json()
         .await
@@ -142,14 +144,16 @@ pub async fn cancel_transfer(
     let a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Transfers)).await?;
     let http = payments_http(&state)?;
-    let resp = http
-        .delete(format!(
+    let resp = middleware::with_tenant(
+        http.delete(format!(
             "{}/v1/transfers/{}",
             state.config.payments_url, transfer_id
-        ))
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
+        )),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
     let body: JsonValue = resp
         .json()
         .await
@@ -167,14 +171,17 @@ pub async fn cancel_transfer(
 /// Shared GET proxy into Bank8:Payments with the FDX 404 mapping .
 pub(crate) async fn proxy_payments_get(
     state: &AppState,
+    env_id: Uuid,
     path: &str,
 ) -> Result<Json<JsonValue>, Response> {
     let http = payments_http(state)?;
-    let resp = http
-        .get(format!("{}{}", state.config.payments_url, path))
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
+    let resp = middleware::with_tenant(
+        http.get(format!("{}{}", state.config.payments_url, path)),
+        env_id,
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
     if resp.status() == 404 {
         return Err(
             FdxErrorResponse::new(404, "1107", "Data not found for request parameters")
@@ -207,7 +214,7 @@ pub async fn list_payees(
 ) -> Result<Json<JsonValue>, Response> {
     let _a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
-    proxy_payments_get(&state, "/v1/payees").await
+    proxy_payments_get(&state, _a.env_id(), "/v1/payees").await
 }
 
 /// `POST /fdx/v6/payees` - create a payee (proxy to Bank8:Payments).
@@ -227,15 +234,16 @@ pub async fn create_payee(
     headers: HeaderMap,
     Json(req): Json<JsonValue>,
 ) -> Result<Json<JsonValue>, Response> {
-    let _a =
-        middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
+    let a = middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
     let http = payments_http(&state)?;
-    let resp = http
-        .post(format!("{}/v1/payees", state.config.payments_url))
-        .json(&req)
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
+    let resp = middleware::with_tenant(
+        http.post(format!("{}/v1/payees", state.config.payments_url))
+            .json(&req),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
     let body: JsonValue = resp
         .json()
         .await
@@ -261,18 +269,19 @@ pub async fn update_payee(
     Path(payee_id): Path<Uuid>,
     Json(req): Json<JsonValue>,
 ) -> Result<Json<JsonValue>, Response> {
-    let _a =
-        middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
+    let a = middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
     let http = payments_http(&state)?;
-    let resp = http
-        .put(format!(
+    let resp = middleware::with_tenant(
+        http.put(format!(
             "{}/v1/payees/{}",
             state.config.payments_url, payee_id
         ))
-        .json(&req)
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
+        .json(&req),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
     let body: JsonValue = resp
         .json()
         .await

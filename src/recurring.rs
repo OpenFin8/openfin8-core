@@ -90,15 +90,17 @@ pub async fn create_recurring_payment(
         "schedule_type": "standing_order",
         "recurrence_rule": rrule,
     });
-    let resp = http
-        .post(format!(
+    let resp = middleware::with_tenant(
+        http.post(format!(
             "{}/v1beta/scheduled-payments",
             state.config.payments_url
         ))
-        .json(&payload)
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
+        .json(&payload),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
     let body: JsonValue = resp
         .json()
         .await
@@ -158,7 +160,7 @@ pub async fn list_recurring_payments(
 ) -> Result<Json<JsonValue>, Response> {
     let _a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
-    proxy_payments_get(&state, "/v1beta/scheduled-payments").await
+    proxy_payments_get(&state, _a.env_id(), "/v1beta/scheduled-payments").await
 }
 
 /// `GET /fdx/v6/recurring-payments/{recurringPaymentId}` - detail.
@@ -180,7 +182,12 @@ pub async fn get_recurring_payment(
 ) -> Result<Json<JsonValue>, Response> {
     let _a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
-    proxy_payments_get(&state, &format!("/v1beta/scheduled-payments/{rp_id}")).await
+    proxy_payments_get(
+        &state,
+        _a.env_id(),
+        &format!("/v1beta/scheduled-payments/{rp_id}"),
+    )
+    .await
 }
 
 /// `GET /fdx/v6/recurring-payments/{recurringPaymentId}/payments` - the
@@ -203,7 +210,12 @@ pub async fn list_recurring_payment_occurrences(
 ) -> Result<Json<JsonValue>, Response> {
     let _a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Payments)).await?;
-    proxy_payments_get(&state, &format!("/v1beta/scheduled-payments/{rp_id}")).await
+    proxy_payments_get(
+        &state,
+        _a.env_id(),
+        &format!("/v1beta/scheduled-payments/{rp_id}"),
+    )
+    .await
 }
 
 #[cfg(test)]

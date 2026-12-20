@@ -362,20 +362,21 @@ pub async fn get_accounts(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<AccountsPassthrough>, Response> {
-    let _a =
-        middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Accounts)).await?;
+    let a = middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Accounts)).await?;
     let http = ledger_http(&state)?;
     let bearer = headers
         .get(axum::http::header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .unwrap_or("")
         .to_string();
-    let resp = http
-        .get(format!("{}/v1/accounts", state.config.ledger_url))
-        .header("authorization", &bearer)
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
+    let resp = middleware::with_tenant(
+        http.get(format!("{}/v1/accounts", state.config.ledger_url))
+            .header("authorization", &bearer),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
     let body: serde_json::Value = resp
         .json()
         .await
@@ -413,17 +414,18 @@ pub async fn get_account_detail(
     headers: HeaderMap,
     Path(account_id): Path<Uuid>,
 ) -> Result<Json<AccountsPassthrough>, Response> {
-    let _a =
-        middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Accounts)).await?;
+    let a = middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Accounts)).await?;
     let http = ledger_http(&state)?;
-    let resp = http
-        .get(format!(
+    let resp = middleware::with_tenant(
+        http.get(format!(
             "{}/v1/accounts/{}",
             state.config.ledger_url, account_id
-        ))
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
+        )),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
     let body: serde_json::Value = resp
         .json()
         .await
@@ -457,17 +459,19 @@ pub async fn get_account_transactions(
     headers: HeaderMap,
     Path(account_id): Path<Uuid>,
 ) -> Result<Json<AccountsPassthrough>, Response> {
-    let _a =
+    let a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Transactions)).await?;
     let http = ledger_http(&state)?;
-    let resp = http
-        .get(format!(
+    let resp = middleware::with_tenant(
+        http.get(format!(
             "{}/v1/accounts/{}/transactions",
             state.config.ledger_url, account_id
-        ))
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
+        )),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
     let body: serde_json::Value = resp
         .json()
         .await
@@ -684,17 +688,19 @@ pub async fn list_account_statements(
     headers: HeaderMap,
     Path(account_id): Path<Uuid>,
 ) -> Result<Json<AccountsPassthrough>, Response> {
-    let _a =
+    let a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Statements)).await?;
     let http = ledger_http(&state)?;
-    let resp = http
-        .get(format!(
+    let resp = middleware::with_tenant(
+        http.get(format!(
             "{}/v1/accounts/{}/statements",
             state.config.ledger_url, account_id
-        ))
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
+        )),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
     let body: serde_json::Value = resp
         .json()
         .await
@@ -725,17 +731,18 @@ pub async fn get_payment_networks(
     headers: HeaderMap,
     Path(account_id): Path<Uuid>,
 ) -> Result<Json<AccountsPassthrough>, Response> {
-    let _a =
-        middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Accounts)).await?;
+    let a = middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Accounts)).await?;
     let http = ledger_http(&state)?;
-    let resp = http
-        .get(format!(
+    let resp = middleware::with_tenant(
+        http.get(format!(
             "{}/v1/accounts/{}/payment-networks",
             state.config.ledger_url, account_id
-        ))
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
+        )),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
     let body: serde_json::Value = resp
         .json()
         .await
@@ -765,14 +772,16 @@ pub async fn list_customers(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> Result<Json<AccountsPassthrough>, Response> {
-    let _a =
+    let a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Customers)).await?;
     let http = ledger_http(&state)?;
-    let resp = http
-        .get(format!("{}/v1/customers", state.config.ledger_url))
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
+    let resp = middleware::with_tenant(
+        http.get(format!("{}/v1/customers", state.config.ledger_url)),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
     let body: serde_json::Value = resp
         .json()
         .await
@@ -806,15 +815,17 @@ pub async fn get_current_customer(
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Customers)).await?;
     let http = ledger_http(&state)?;
     // Use the subject from the token to fetch the current customer.
-    let resp = http
-        .get(format!(
+    let resp = middleware::with_tenant(
+        http.get(format!(
             "{}/v1/customers/{}",
             state.config.ledger_url,
             a.sub()
-        ))
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
+        )),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("ledger fetch: {e}")))?;
     let body: serde_json::Value = resp
         .json()
         .await
@@ -862,12 +873,14 @@ pub async fn create_transfer(
         "amount": req.amount,
         "memo": req.memo,
     });
-    let resp = http
-        .post(format!("{}/v1/transfers", state.config.payments_url))
-        .json(&payload)
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
+    let resp = middleware::with_tenant(
+        http.post(format!("{}/v1/transfers", state.config.payments_url))
+            .json(&payload),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
     let body: serde_json::Value = resp
         .json()
         .await
@@ -914,12 +927,14 @@ pub async fn create_payment(
         "amount": req.amount,
         "counterparty": req.counterparty,
     });
-    let resp = http
-        .post(format!("{}/v1/payments", state.config.payments_url))
-        .json(&payload)
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
+    let resp = middleware::with_tenant(
+        http.post(format!("{}/v1/payments", state.config.payments_url))
+            .json(&payload),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("payments fetch: {e}")))?;
     let body: serde_json::Value = resp
         .json()
         .await

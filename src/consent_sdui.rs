@@ -170,17 +170,18 @@ pub async fn auth_consent_accounts(
         StatusCode::BAD_GATEWAY,
         "ledger proxy transport absent (workload certificate not provisioned)".to_string(),
     ))?;
-    let resp = http
-        .get(format!("{}/v1/accounts", state.config.ledger_url))
-        .header("X-Sentin8-Env-Id", env_id.to_string())
-        .send()
-        .await
-        .map_err(|e| {
-            (
-                StatusCode::BAD_GATEWAY,
-                format!("ledger accounts fetch: {e}"),
-            )
-        })?;
+    let resp = crate::middleware::with_tenant(
+        http.get(format!("{}/v1/accounts", state.config.ledger_url)),
+        env_id,
+    )
+    .send()
+    .await
+    .map_err(|e| {
+        (
+            StatusCode::BAD_GATEWAY,
+            format!("ledger accounts fetch: {e}"),
+        )
+    })?;
 
     if !resp.status().is_success() {
         return Err((

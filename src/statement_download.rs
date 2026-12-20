@@ -56,23 +56,25 @@ pub async fn download_statement(
     headers: HeaderMap,
     Path((account_id, statement_id)): Path<(Uuid, String)>,
 ) -> Result<Response, Response> {
-    let _a =
+    let a =
         middleware::provider_authz(&state, &headers, Some(csdf::DataCluster::Statements)).await?;
     // Ask Storage for a signed read URL for the statement object.
     let http = ledger_http(&state)?;
     let bucket = "statements";
-    let object = format!("{}/{}/{}.pdf", _a.env_id(), account_id, statement_id);
+    let object = format!("{}/{}/{}.pdf", a.env_id(), account_id, statement_id);
     let link_req = serde_json::json!({ "object": object });
-    let resp = http
-        .post(format!(
+    let resp = middleware::with_tenant(
+        http.post(format!(
             "{}/v1/admin/buckets/{}/link",
             sentin8_storage_base(),
             bucket
         ))
-        .json(&link_req)
-        .send()
-        .await
-        .map_err(|e| FdxErrorResponse::internal(format!("storage link: {e}")))?;
+        .json(&link_req),
+        a.env_id(),
+    )
+    .send()
+    .await
+    .map_err(|e| FdxErrorResponse::internal(format!("storage link: {e}")))?;
     if !resp.status().is_success() {
         // Statement not found in storage → FDX 404 (data not found 1107).
         let status = resp.status().as_u16();
