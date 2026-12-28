@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS openfin8_ca.consents (
     scopes          TEXT[] NOT NULL DEFAULT '{}',
     data_clusters   TEXT[] NOT NULL DEFAULT '{}',
     duration_days   INTEGER,
-    -- FC-8: FDX ConsentGrant lifecycle (consent spec §ConsentGrant).
+    -- FDX ConsentGrant lifecycle (consent spec §ConsentGrant).
     -- durationType: ONE_TIME | PERSISTENT | TIME_BOUND.
     duration_type   TEXT CHECK (duration_type IN ('ONE_TIME', 'PERSISTENT', 'TIME_BOUND')),
     -- durationPeriod: days from original grant (TIME_BOUND).
@@ -239,15 +239,15 @@ CREATE POLICY audit_events_insert ON openfin8_ca.audit_events FOR INSERT
 
 -- Holder-scoped RLS policies
 -- ── FDX-COMPLETE epic (2026-09-06) - new tables ──────────────────────────
--- FC-7: Consent revocation record (reason/initiator persisted per §5.1).
--- FC-8: ConsentGrant lifecycle fields (durationType/durationPeriod/
+-- Consent revocation record (reason/initiator persisted per §5.1).
+-- ConsentGrant lifecycle fields (durationType/durationPeriod/
 --       lookbackPeriod) as new columns on consents.
 -- NOTE: new platform - no migration code. Columns are added to the
 -- CREATE TABLE above in the canonical schema; re-run vertical init.
 -- (The CREATE TABLE in this file has been updated directly; this block
 --  documents the additions and creates the new tables.)
 
--- FC-14: Notification subscriptions (event-notifications family §5.1a).
+-- Notification subscriptions (event-notifications family §5.1a).
 -- Secret is stored as a sentin8-secrets:// reference - never plaintext
 -- (AGENTS.md secret-references rule). Delivery is via Sentin8:Auth signed
 -- webhooks (design §5.1a): the delivery consumer posts the payload to the
@@ -298,7 +298,7 @@ DROP POLICY IF EXISTS notification_subscriptions_delete ON openfin8_ca.notificat
 CREATE POLICY notification_subscriptions_delete ON openfin8_ca.notification_subscriptions FOR DELETE
     USING (sentin8_context_initialized() AND env_id = sentin8_current_env_id());
 
--- FC-6: Notification feed (published/ingested notifications, pollable).
+-- Notification feed (published/ingested notifications, pollable).
 CREATE TABLE IF NOT EXISTS openfin8_ca.notifications (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     env_id  UUID NOT NULL,
@@ -328,7 +328,7 @@ DROP POLICY IF EXISTS notifications_update ON openfin8_ca.notifications;
 CREATE POLICY notifications_update ON openfin8_ca.notifications FOR UPDATE
     USING (sentin8_context_initialized() AND env_id = sentin8_current_env_id());
 
--- FC-3: Payment initiation parties (PIP family).
+-- Payment initiation parties (PIP family).
 CREATE TABLE IF NOT EXISTS openfin8_ca.payment_initiation_parties (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     env_id  UUID NOT NULL,
@@ -356,7 +356,7 @@ DROP POLICY IF EXISTS pip_delete ON openfin8_ca.payment_initiation_parties;
 CREATE POLICY pip_delete ON openfin8_ca.payment_initiation_parties FOR DELETE
     USING (sentin8_context_initialized() AND env_id = sentin8_current_env_id());
 
--- FC-3: PIP payment-method registrations.
+-- PIP payment-method registrations.
 CREATE TABLE IF NOT EXISTS openfin8_ca.pip_payment_methods (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     env_id  UUID NOT NULL,
@@ -382,7 +382,7 @@ DROP POLICY IF EXISTS pip_pm_delete ON openfin8_ca.pip_payment_methods;
 CREATE POLICY pip_pm_delete ON openfin8_ca.pip_payment_methods FOR DELETE
     USING (sentin8_context_initialized() AND env_id = sentin8_current_env_id());
 
--- FC-7: Consent revocation records (immutable - the revocation event).
+-- Consent revocation records (immutable - the revocation event).
 CREATE TABLE IF NOT EXISTS openfin8_ca.consent_revocations (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     env_id  UUID NOT NULL,
@@ -404,7 +404,7 @@ DROP POLICY IF EXISTS consent_revocations_insert ON openfin8_ca.consent_revocati
 CREATE POLICY consent_revocations_insert ON openfin8_ca.consent_revocations FOR INSERT
     WITH CHECK (sentin8_context_initialized() AND env_id = sentin8_current_env_id());
 
--- FC-5: Payment network identifier revocations (per paymentNetworkId).
+-- Payment network identifier revocations (per paymentNetworkId).
 CREATE TABLE IF NOT EXISTS openfin8_ca.payment_network_revocations (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     env_id  UUID NOT NULL,
